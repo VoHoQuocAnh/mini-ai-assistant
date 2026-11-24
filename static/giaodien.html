@@ -517,15 +517,44 @@ const historyList = document.getElementById("historyList");
 const scrollContent = document.getElementById("scrollContent");
 const sidebar = document.getElementById("sidebar");
 
-window.addEventListener("DOMContentLoaded", loadHistory);
+function getSessionId() {
+    let sid = localStorage.getItem("jenny_session_id");
+    if (!sid) {
+        sid = (crypto.randomUUID ? crypto.randomUUID() : "sess-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+        localStorage.setItem("jenny_session_id", sid);
+    }
+    return sid;
+}
 
-async function loadHistory() {
+const sessionId = getSessionId();
+let readyLabel = "SYSTEM READY";
+
+window.addEventListener("DOMContentLoaded", () => {
+    loadHistory(true);
+    checkBotStatus();
+});
+
+async function checkBotStatus() {
     try {
-        const res = await fetch('/history');
+        const res = await fetch('/bot-status');
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info.telegram_bot_running && info.telegram_bot_username) {
+            readyLabel = `READY · <a href="${info.telegram_link}" target="_blank" style="color:#55d9ff;text-decoration:none;">@${info.telegram_bot_username}</a>`;
+            statusBox.innerHTML = `<span class="status-dot"></span> ${readyLabel}`;
+        }
+    } catch (_) {}
+}
+
+async function loadHistory(renderMainChat = true) {
+    try {
+        const res = await fetch('/history', {
+            headers: { 'X-Session-ID': sessionId }
+        });
         const history = await res.json();
         
         renderSidebar(history);
-        if (history && history.length > 0) {
+        if (renderMainChat && history && history.length > 0) {
             greetingBox.style.display = "none";
             renderChatList(history);
         }
@@ -573,33 +602,43 @@ input.addEventListener("keydown", async (e) => {
         input.value = "";
         greetingBox.style.display = "none";
         startThinking();
-        appendBubble("user", value);
+        const msgIndex = Math.floor(chatList.children.length / 2);
+        appendBubble("user", value, `msg-${msgIndex}`);
 
         try {
             const response = await fetch('/chat', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Session-ID': sessionId
+                },
                 body: JSON.stringify({ message: value })
             });
 
             const data = await response.json();
             stopThinking();
 
+            if (!response.ok) {
+                appendBubble("ai", `⚠️ ${data.detail || "Đã xảy ra lỗi khi gọi AI!"}`);
+                return;
+            }
+
             const replyText = data.reply || data.response || data.message || "Không có phản hồi";
             appendBubble("ai", replyText);
-            loadHistory();
+            loadHistory(false);
 
         } catch (error) {
             console.error("Lỗi:", error);
             stopThinking();
-            appendBubble("ai", "Lỗi kết nối Server!");
+            appendBubble("ai", "⚠️ Lỗi kết nối Server!");
         }
     }
 });
 
-function appendBubble(type, text) {
+function appendBubble(type, text, id = null) {
     const bubble = document.createElement("div");
     bubble.className = `chat-bubble ${type}`;
+    if (id) bubble.id = id;
     bubble.innerText = text;
     chatList.appendChild(bubble);
     scrollToBottom();
@@ -620,7 +659,10 @@ function toggleSidebar() {
 
 async function clearHistory() {
     if (confirm("Xóa toàn bộ lịch sử?")) {
-        await fetch('/history', { method: 'DELETE' });
+        await fetch('/history', {
+            method: 'DELETE',
+            headers: { 'X-Session-ID': sessionId }
+        });
         chatList.innerHTML = "";
         historyList.innerHTML = "";
         greetingBox.style.display = "block";
@@ -637,7 +679,7 @@ function startThinking() {
 function stopThinking() {
     orb.style.animationDuration = "5s";
     orbGlow.style.animationDuration = "4s";
-    statusBox.innerHTML = `<span class="status-dot"></span> SYSTEM READY`;
+    statusBox.innerHTML = `<span class="status-dot"></span> ${readyLabel}`;
 }
 
 document.addEventListener("mousemove", (e) => {
