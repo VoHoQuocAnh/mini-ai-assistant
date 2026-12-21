@@ -22,7 +22,7 @@ TELEGRAM_BOT_TOKEN=your_telegram_bot_token_from_botfather
 > 3. Copy đoạn Token nhận được dán vào `TELEGRAM_BOT_TOKEN=` trong file `.env`.
 
 ## 2. Chạy bằng Docker Compose (Khuyên dùng)
-Đảm bảo Docker Desktop đang bật, mở Terminal tại thư mục `d:\Project\mini-ai-chatbot`:
+Đảm bảo Docker Desktop đang bật, mở Terminal tại thư mục gốc của dự án (sau khi `git clone https://github.com/VoHoQuocAnh/mini-ai-assistant.git` và `cd mini-ai-assistant`):
 
 ```powershell
 # Build và khởi chạy ngầm (Web + Telegram Bot)
