@@ -45,5 +45,13 @@ Sau khi chạy, mở trình duyệt tại `http://localhost:8000` để dùng We
 
 ## 3. Chạy trực tiếp bằng Python (Không dùng Docker)
 ```powershell
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+# Tạo và kích hoạt môi trường ảo
+python -m venv venv
+.\venv\Scripts\Activate.ps1        # Windows PowerShell (Linux/macOS: source venv/bin/activate)
+
+# Cài đặt thư viện
+pip install -r requirements.txt
+
+# Khởi chạy ứng dụng (Web UI + Telegram Bot)
+python -m uvicorn app.main:app --reload
 ```
